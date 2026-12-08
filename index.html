@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>나의 플라스틱 청구서</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Black+Han+Sans&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE: 블랙 코미디 배송 조회. 짧고 건조하게.
+   IDEA: 배달 앱 배송 조회 + 오늘의 청구서(영수증)
+   PICTURE: 찍은 사진이 픽셀로 조립되며 감지되는 뷰파인더, 결과에서는 쏟아져 쌓이는 픽셀 쓰레기
+   COLOUR and TYPE: 라임 옐로 #E6F22E, 잉크 #111, 회색 그리드 #E2E2E0, 흰 영수증. 디스플레이 SD WalkieTalkie 자리(임시 Black Han Sans), 본문 Pretendard, 라벨 Silkscreen
+   LAYOUT: 한 화면씩 넘어가는 모바일 단일 컬럼, 화면 전환은 픽셀 와이프 */
+:root{color-scheme:light;--y:#E6F22E;--ink:#111;--g:#E2E2E0;--gl:#d3d3d0;--w:#fff;--mut:#6b6b66;--grn:#3BDB76;--blu:#3D7BFF;
+--disp:"SD WalkieTalkie","Black Han Sans","Pretendard",sans-serif;--px:"Silkscreen",monospace;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;margin:0}
+html{background:#0b0b0b}
+body{font:16px/1.55 "Pretendard",system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+#app{max-width:480px;margin:0 auto;position:relative;background:var(--g)}
+.scr{display:none;min-height:100vh;min-height:100dvh;position:relative;padding:calc(var(--sat) + 24px) 20px calc(var(--sab) + 28px)}
+.scr.on{display:flex;flex-direction:column}
+.grid{background-color:var(--g);background-image:linear-gradient(var(--gl) 1px,transparent 1px),linear-gradient(90deg,var(--gl) 1px,transparent 1px);background-size:16px 16px}
+.lab{font:400 11px/1.3 var(--px);letter-spacing:.04em;text-transform:uppercase}
+.h1{font:400 clamp(30px,9vw,40px)/1.12 var(--disp);letter-spacing:-.03em;text-wrap:balance}
+.h2{font:400 clamp(22px,6.6vw,28px)/1.2 var(--disp);letter-spacing:-.03em;text-wrap:balance}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:0 20px;border:2px solid var(--ink);background:var(--ink);color:var(--y);font:700 17px/1 "Pretendard",sans-serif;letter-spacing:-.02em;cursor:pointer;width:100%;position:relative}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,.lnk:focus-visible,input:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.lnk{background:none;border:0;font:500 15px/1.4 "Pretendard";color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:12px;cursor:pointer;align-self:center}
+.foot{margin-top:auto;display:grid;gap:10px;padding-top:24px}
+#wipe{position:fixed;inset:0;z-index:50;pointer-events:none;display:grid}
+#wipe i{background:var(--y);opacity:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- 00 스플래시 -->
+<style>
+#s0{background:#0b0b0b;color:var(--y);justify-content:center;align-items:center;text-align:center;cursor:pointer;
+background-image:linear-gradient(#1a1a1a 1px,transparent 1px),linear-gradient(90deg,#1a1a1a 1px,transparent 1px);background-size:16px 16px}
+#s0 .tag{color:#777;margin-bottom:40px;font-size:9px}
+.logo{position:relative;line-height:.84;width:min(76vw,320px);overflow:hidden}
+.logo b{display:block;font:400 clamp(40px,13vw,62px)/.9 "Archivo Black";letter-spacing:-.02em}
+.logo em{display:block;font:400 clamp(84px,25vw,124px)/.88 "Anton";font-style:normal;letter-spacing:-.02em;transform:scaleY(1.05)}
+#dust{position:relative;height:70px;width:min(76vw,320px);margin-top:-10px}
+#dust i{position:absolute;background:var(--y)}
+.load{margin-top:70px;width:min(60vw,220px);text-align:left}
+.load svg{display:block;margin-bottom:8px;transition:transform .1s linear}
+.bar{height:6px;background:#222}.bar i{display:block;height:100%;width:0;background:var(--y)}
+.load .lab{margin-top:8px;font-size:9px}
+</style>
+<section class="scr on" id="s0" aria-label="시작">
+  <p class="lab tag">your plastic is still moving</p>
+  <div class="logo" aria-label="STILL MOVING"><b>STILL</b><em>MOVING</em></div>
+  <div id="dust" aria-hidden="true"></div>
+  <div class="load"><svg id="truck" width="30" height="18" viewBox="0 0 15 9" shape-rendering="crispEdges" fill="#E6F22E"><path d="M0 0h9v6H0zM9 2h3l2 2v2H9zM2 7h2v2H2zM10 7h2v2h-2z"/></svg>
+  <div class="bar"><i id="lbar"></i></div><p class="lab" id="lpct">loading 0%</p></div>
+</section>
+
+<!-- 01 이름 -->
+<style>
+#s1 .lab{margin-bottom:18px}
+#s1 .h1{margin-bottom:12px}
+#s1 p.sub{color:var(--mut);font-size:15px}
+.namebox{margin-top:48px;border-bottom:3px solid var(--ink);display:flex;align-items:baseline;gap:6px}
+.namebox input{flex:1;border:0;background:transparent;font:400 32px/1.3 var(--disp);letter-spacing:-.03em;padding:6px 0;color:var(--ink);outline:none}
+.namebox input::placeholder{color:#b4b4ae}
+.namebox span{font:600 18px "Pretendard"}
+.hint{margin-top:10px;font-size:13px;color:var(--mut)}
+</style>
+<section class="scr grid" id="s1" aria-label="이름 입력">
+  <p class="lab">before we start</p>
+  <h1 class="h1">시작하기 앞서<br>이름을 적어주세요</h1>
+  <p class="sub">오늘 주문한 음식과 함께 따라온 플라스틱을 찾아드릴게요.</p>
+  <form id="nameForm" class="namebox"><label for="nm" class="lab" style="position:absolute;left:-9999px">이름</label>
+    <input id="nm" maxlength="10" autocomplete="nickname" placeholder="이름" enterkeyhint="go"><span>님</span></form>
+  <p class="hint">이름은 이 화면 안에서만 쓰이고 어디에도 저장되지 않아요.</p>
+  <div class="foot"><button class="btn" id="goName" disabled>배송 조회 시작</button></div>
+</section>
+
+<!-- 02, 03 촬영 -->
+<style>
+.steps{display:flex;align-items:center;gap:6px;margin-bottom:20px}
+.steps i{font:400 10px/1 var(--px);font-style:normal;border:1.5px solid var(--ink);padding:5px 7px}
+.steps i.on{background:var(--ink);color:var(--y)}
+.steps b{width:14px;height:1.5px;background:var(--ink)}
+.shot .h2{margin-bottom:6px}.shot p.sub{color:var(--mut);font-size:15px}
+.vf{position:relative;margin-top:22px;aspect-ratio:3/4;max-height:52dvh;width:100%;background:#cfcfcb;overflow:hidden}
+.vf .guide{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#55554f;font-size:14px}
+.vf .guide svg{margin:0 auto 10px;display:block}
+.vf img,.vf canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vf canvas{image-rendering:pixelated}
+.vf .c{position:absolute;width:28px;height:28px;border:4px solid var(--ink);transition:all .5s cubic-bezier(.2,1.4,.4,1)}
+.vf .c1{top:6%;left:6%;border-right:0;border-bottom:0}.vf .c2{top:6%;right:6%;border-left:0;border-bottom:0}
+.vf .c3{bottom:6%;left:6%;border-right:0;border-top:0}.vf .c4{bottom:6%;right:6%;border-left:0;border-top:0}
+.vf.got .c{border-color:var(--y)}
+.vf.lock .c1{top:12%;left:14%}.vf.lock .c2{top:12%;right:14%}.vf.lock .c3{bottom:12%;left:14%}.vf.lock .c4{bottom:12%;right:14%}
+.vf .scan{position:absolute;left:0;right:0;height:3px;background:var(--y);box-shadow:0 0 0 1px #111,0 0 24px var(--y);top:0;opacity:0}
+.vf.lock .scan{animation:scan 1.1s steps(22) 2}
+@keyframes scan{0%{top:10%;opacity:1}100%{top:90%;opacity:1}}
+.vf .ok{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--y);color:var(--ink);padding:7px 10px;opacity:0;white-space:nowrap}
+.vf.done .ok{opacity:1;animation:blink .18s steps(1) 4}
+@keyframes blink{50%{opacity:0}}
+.privacy{font-size:12.5px;color:var(--mut);margin-top:12px;line-height:1.5}
+</style>
+<section class="scr grid shot" id="s2" aria-label="영수증 촬영">
+  <div class="steps lab" aria-hidden="true"><i class="on">01</i><b></b><i>02</i><b></b><i>03</i></div>
+  <h2 class="h2"><span class="who"></span>님,<br>오늘의 배달 영수증을 보여주세요</h2>
+  <p class="sub">배달 앱 주문 내역 화면을 찍거나 캡처해도 돼요.</p>
+  <div class="vf" id="vf2"><div class="guide"><div><svg width="60" height="80" viewBox="0 0 12 16" shape-rendering="crispEdges" fill="none" stroke="#55554f"><path d="M1.5 .5h9v14l-1.5-1-1.5 1-1.5-1-1.5 1-1.5-1-1.5 1zM3 4h6M3 6.5h6M3 9h4"/></svg>영수증 전체가 보이게 찍어주세요</div></div>
+    <i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i><i class="scan"></i><span class="ok lab">receipt detected</span></div>
+  <p class="privacy">주소와 전화번호는 읽지 않아요. 사진은 품목을 읽을 때만 Claude에게 보내고, 이 페이지에 저장되지 않아요.</p>
+  <div class="foot">
+    <label class="btn">카메라로 찍기<input type="file" accept="image/*" capture="environment" data-k="receipt"></label>
+    <label class="btn ghost">앨범에서 고르기<input type="file" accept="image/*" data-k="receipt"></label>
+    <button class="lnk" id="demo">예시 영수증으로 해보기</button>
+  </div>
+</section>
+
+<section class="scr grid shot" id="s3" aria-label="음식 사진 촬영">
+  <div class="steps lab" aria-hidden="true"><i>01</i><b></b><i class="on">02</i><b></b><i>03</i></div>
+  <h2 class="h2">이번엔 도착한 음식을<br>찍어주세요</h2>
+  <p class="sub">용기, 뚜껑, 소스컵이 다 보이게요. 먹기 전이면 더 좋아요.</p>
+  <div class="vf" id="vf3"><div class="guide"><div><svg width="80" height="60" viewBox="0 0 16 12" shape-rendering="crispEdges" fill="none" stroke="#55554f"><path d="M1.5 4.5h13v2h-1v4h-11v-4h-1zM4 2.5h8"/></svg>위에서 내려다보며 찍어주세요</div></div>
+    <i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i><i class="scan"></i><span class="ok lab">plastic detected</span></div>
+  <div class="foot">
+    <label class="btn">카메라로 찍기<input type="file" accept="image/*" capture="environment" data-k="food"></label>
+    <label class="btn ghost">앨범에서 고르기<input type="file" accept="image/*" data-k="food"></label>
+    <button class="lnk" id="skipFood">음식 사진은 건너뛰기</button>
+  </div>
+</section>
+
+<!-- 04 분석 -->
+<style>
+#s4{background:#0b0b0b;color:var(--y);justify-content:center}
+#s4 .h2{color:#fff;margin:18px 0 40px}
+.track{position:relative;height:30px;border-bottom:2px dashed #333;margin-bottom:34px;overflow:hidden}
+.track svg{position:absolute;bottom:4px;animation:drive 2.4s steps(24) infinite}
+@keyframes drive{from{left:-40px}to{left:100%}}
+.log{display:grid;gap:14px}
+.log li{list-style:none;display:flex;justify-content:space-between;gap:12px;font-size:11px;color:#666}
+.log li.run{color:var(--y)}.log li.run span::after{content:"";animation:dots 1s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.log li.fin{color:#fff}
+#s4 .note{color:#888;font-size:13px;margin-top:40px}
+</style>
+<section class="scr" id="s4" aria-label="분석 중" aria-live="polite">
+  <p class="lab">tracking your delivery</p>
+  <h2 class="h2">함께 배송된 물건을<br>찾고 있어요</h2>
+  <div class="track" aria-hidden="true"><svg width="36" height="22" viewBox="0 0 15 9" shape-rendering="crispEdges" fill="#E6F22E"><path d="M0 0h9v6H0zM9 2h3l2 2v2H9zM2 7h2v2H2zM10 7h2v2h-2z"/></svg></div>
+  <ol class="log lab" id="log"><li data-k="r"><span>영수증 읽는 중</span><b></b></li><li data-k="f"><span>음식 사진 보는 중</span><b></b></li><li data-k="w"><span>무게 다는 중</span><b></b></li></ol>
+  <p class="note">사진에 따라 30초 넘게 걸릴 수 있어요.</p>
+</section>
+
+<!-- 05 확인 -->
+<style>
+#s5 .h2{margin:4px 0 8px}#s5 .sub{color:var(--mut);font-size:15px}
+.warn{background:var(--ink);color:var(--y);font-size:14px;padding:12px 14px;margin-top:16px;display:none}
+.warn.on{display:block}
+.menus{margin-top:18px;background:var(--w);padding:14px 16px;font-size:15px}
+.menus .lab{color:var(--mut);margin-bottom:6px}
+.rows{margin-top:12px;background:var(--w)}
+.row{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-top:1px solid #eee}
+.row:first-child{border-top:0}
+.row.zero .nm,.row.zero svg{opacity:.35}
+.row .nm{font-size:15px}.row .nm small{display:block;color:var(--mut);font-size:12px}
+.stp{display:flex;align-items:center}
+.stp button{width:44px;height:44px;border:0;background:var(--g);font:600 20px/1 "Pretendard";cursor:pointer;color:var(--ink)}
+.stp output{width:34px;text-align:center;font:400 13px var(--px)}
+</style>
+<section class="scr grid" id="s5" aria-label="품목 확인">
+  <div class="steps lab" aria-hidden="true"><i>01</i><b></b><i>02</i><b></b><i class="on">03</i></div>
+  <h2 class="h2"><span class="who"></span>님, 이게 맞나요?</h2>
+  <p class="sub">틀린 개수는 직접 고쳐주세요.</p>
+  <p class="warn" id="warn"></p>
+  <div class="menus" id="menus"></div>
+  <div class="rows" id="rows"></div>
+  <div class="foot"><button class="btn" id="goResult">맞아요, 청구서 받기</button></div>
+</section>
+
+<!-- 06 결과 -->
+<style>
+#s6{padding:0;background:var(--g)}
+.rh{background:var(--y);padding:calc(var(--sat) + 24px) 20px 26px;position:relative}
+.rh p.s{font-size:14px;margin-top:6px}
+.edge{height:24px;display:block;width:100%}
+.blk{padding:28px 20px}
+.lead{font:400 clamp(21px,6.2vw,26px)/1.3 var(--disp);letter-spacing:-.03em;text-wrap:balance}
+.rcpt{background:var(--w);margin-top:18px;padding:20px 18px 18px;box-shadow:0 1px 0 #ccc}
+.rcpt .meta{display:flex;justify-content:space-between;color:var(--mut);font-size:10px}
+.rcpt h3{font:400 clamp(26px,8vw,32px)/1.15 var(--disp);letter-spacing:-.03em;margin:8px 0 18px}
+.rcpt h3 small{font-size:.55em}
+.rcpt .sec{border-top:1.5px dashed #bbb;padding:14px 0 10px}
+.rcpt .sec>b{display:block;font-size:14px;margin-bottom:8px}
+.li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.li .g{font:400 11px var(--px)}
+.li.m{grid-template-columns:1fr auto;color:var(--mut)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding-top:12px;margin-top:4px}
+.tot b{font-size:15px}.tot strong{font:400 clamp(22px,7vw,28px)/1 var(--disp);letter-spacing:-.03em;white-space:nowrap}
+.bc{display:block;width:100%;height:56px;margin-top:16px}
+.pile{background:var(--y);margin:0 12px;padding:22px 16px 16px}
+.pile .lead{margin-bottom:6px}.pile p.s{font-size:14px;margin-bottom:14px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.seg button{border:0;background:rgba(255,255,255,.6);padding:8px 4px;min-height:56px;cursor:pointer;color:var(--ink);text-align:center}
+.seg button small{display:block;font-size:11px;color:#555}
+.seg button b{font:400 15px/1.2 var(--disp);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--y)}.seg button[aria-pressed=true] small{color:#bbb}
+.box{position:relative;background:#111;margin-top:10px;height:clamp(300px,90vw,400px)}
+.box canvas{position:absolute;inset:0;width:100%;height:100%}
+.box .big{position:absolute;left:14px;top:12px;color:var(--y);z-index:1}
+.box .big small{display:block;font-size:12px;color:#aaa}
+.box .big strong{font:400 clamp(34px,11vw,46px)/1.1 var(--disp);letter-spacing:-.03em}
+.fn{font-size:12px;color:#444;margin-top:10px;line-height:1.5}
+.ref{display:grid;gap:8px;margin-top:16px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--w);padding:12px 14px;min-height:56px;cursor:pointer;border:0;width:100%;text-align:left;color:var(--ink);font:500 15px/1.35 "Pretendard";letter-spacing:-.02em}
+.tg small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+.tg i{flex:none;width:44px;height:24px;background:#ccc;position:relative}
+.tg i::after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;transition:left .15s steps(3)}
+.tg[aria-pressed=true] i{background:var(--ink)}.tg[aria-pressed=true] i::after{left:23px;background:var(--y)}
+.save{background:var(--ink);color:#fff;margin-top:14px;padding:18px 16px}
+.save .lab{color:var(--y)}
+.save p{font:400 clamp(20px,6vw,24px)/1.35 var(--disp);letter-spacing:-.03em;margin-top:8px}
+.save p em{font-style:normal;color:var(--y)}
+.end{background:#0b0b0b;color:var(--y);padding:40px 20px calc(var(--sab) + 32px);text-align:center}
+.end .logo{margin:0 auto 26px;width:200px}.end .logo b{font-size:36px}.end .logo em{font-size:72px}
+.end .btn{background:var(--y);color:var(--ink);border-color:var(--y)}
+.end .fn{color:#777;text-align:left;margin-top:24px}
+</style>
+<section class="scr" id="s6" aria-label="오늘의 청구서">
+  <header class="rh"><p class="lab">chapter 02</p><h1 class="h1">오늘의 청구서</h1><p class="s"><span class="who"></span>님은 오늘 얼마만큼의 플라스틱을 받았나</p></header>
+  <svg class="edge" id="edge1" viewBox="0 0 30 3" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"></svg>
+  <div class="blk">
+    <p class="lead" id="lead"></p>
+    <article class="rcpt">
+      <div class="meta lab"><span>receipt</span><span id="today"></span></div>
+      <h3><span class="who"></span><small>님의 오늘 배송현황</small></h3>
+      <div class="sec"><b>주문 내역</b><div id="rMenus"></div></div>
+      <div class="sec"><b>주문하지 않은 배송 물품</b><div id="rItems"></div></div>
+      <div class="tot"><b>합계</b><strong id="rTot"></strong></div>
+      <svg class="bc" id="bc" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"></svg>
+    </article>
+  </div>
+  <div class="pile">
+    <p class="lead" id="pLead"></p>
+    <p class="s">같은 주문을 주 4회 반복한다고 가정하면, 플라스틱은 이렇게 쌓여요.</p>
+    <div class="seg" id="seg" role="group" aria-label="기간"></div>
+    <div class="box"><div class="big"><small id="bigL"></small><strong id="bigN"></strong></div><canvas id="cv" aria-hidden="true"></canvas></div>
+    <p class="fn">* 주 4회 주문, 한 달 4주, 1년 12개월로 계산했어요. 무게는 품목별 평균 추정치예요.</p>
+  </div>
+  <svg class="edge" id="edge2" viewBox="0 0 30 3" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true" style="transform:scaleY(-1)"></svg>
+  <div class="blk">
+    <p class="lab">next chapter 03</p>
+    <h2 class="h1" style="margin:6px 0 10px">수령 거부하기</h2>
+    <p style="font-size:15px">다음 주문에서 뺄 수 있는 것을 골라보세요.</p>
+    <div class="ref" id="ref"></div>
+    <div class="save"><p class="lab">next order</p><p id="saveTxt"></p></div>
+  </div>
+  <footer class="end">
+    <div class="logo" aria-label="STILL MOVING"><b>STILL</b><em>MOVING</em></div>
+    <button class="btn" id="again">다른 주문으로 다시 하기</button>
+    <p class="fn">* 품목과 개수는 사진을 보고 추정한 값이라 실제와 다를 수 있어요. 용기 25g, 봉투 5g, 숟가락 7g, 젓가락 9g 기준.</p>
+  </footer>
+</section>
+
+</div>
+<div id="wipe" aria-hidden="true"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* 품목 기준표: 무게(g)는 여기서 고치면 전체에 반영돼요 */
+const ITEMS=[
+ {k:'box',  n:'플라스틱 용기',g:25},
+ {k:'soup', n:'국물 용기',   g:30},
+ {k:'sauce',n:'소스컵',      g:4},
+ {k:'cup',  n:'음료 컵',     g:15},
+ {k:'straw',n:'빨대',        g:1},
+ {k:'bag',  n:'비닐봉투',    g:5},
+ {k:'spoon',n:'일회용 숟가락',g:7},
+ {k:'chop', n:'일회용 젓가락',g:9},
+];
+const BMP={
+ box:['..........','.########.','##########','.#......#.','.#......#.','.#......#.','.#......#.','.#......#.','..######..','..........'],
+ soup:['..........','..######..','.########.','##########','#........#','#........#','.#......#.','..######..','..........','..........'],
+ sauce:['..........','..........','..######..','.########.','.#......#.','.#......#.','..######..','..........','..........','..........'],
+ cup:['.....##...','....#.....','.########.','.########.','..#....#..','..#....#..','..#....#..','...#..#...','...####...','..........'],
+ straw:['.......##.','......#...','.....#....','.....#....','.....#....','.....#....','.....#....','.....#....','.....#....','..........'],
+ bag:['...#..#...','..#....#..','..#....#..','.########.','.#......#.','.#......#.','.#......#.','.#......#.','.########.','..........'],
+ spoon:['....##....','...####...','...####...','....##....','....##....','....##....','....##....','....##....','....##....','..........'],
+ chop:['..#....#..','..#....#..','..#....#..','..#....#..','..#....#..','..#....#..','..#....#..','..#....#..','..#....#..','..........'],
+};
+const icon=(k,s=22,c='#111')=>{let d='';BMP[k].forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='#')d+=`M${x} ${y}h1v1h-1z`}));return `<svg width="${s}" height="${s}" viewBox="0 0 10 10" shape-rendering="crispEdges" fill="${c}" aria-hidden="true"><path d="${d}"/></svg>`};
+const fmt=g=>g>=1000?(Math.round(g/100)/10).toLocaleString('ko-KR')+'kg':Math.round(g)+'g';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const st={name:'',menus:[],store:'',counts:{},receipt:null,food:null,pR:null,pF:null,err:''};
+const zero=()=>Object.fromEntries(ITEMS.map(i=>[i.k,0]));
+
+/* Claude 연결 */
+let sample=null,imgOK=false;
+(window.claude?window.claude.use('sample'):Promise.resolve(null)).then(s=>{sample=s;return s?s.limits():null}).then(l=>{imgOK=!!(l&&l.images)}).catch(()=>{});
+
+/* 픽셀 와이프 전환 */
+const wipe=$('#wipe');let cells=[],cols=10,rows=0;
+function buildWipe(){const w=Math.min(innerWidth,480),s=w/cols;rows=Math.ceil(innerHeight/s)+1;
+ wipe.style.cssText=`left:${(innerWidth-w)/2}px;width:${w}px;grid-template-columns:repeat(${cols},1fr);grid-auto-rows:${s}px`;
+ wipe.innerHTML='<i></i>'.repeat(cols*rows);cells=[...wipe.children]}
+buildWipe();addEventListener('resize',buildWipe);
+let cur='s0',busy=false;
+async function go(id,color){
+ if(busy||id===cur)return;busy=true;
+ const swap=()=>{$('#'+cur).classList.remove('on');$('#'+id).classList.add('on');cur=id;scrollTo(0,0)};
+ if(RM){swap();busy=false;return}
+ cells.forEach(c=>c.style.background=color||'var(--y)');
+ let max=0;cells.forEach((c,i)=>{const r=Math.floor(i/cols),d=(rows-r)/rows*260+Math.random()*140;max=Math.max(max,d);c.animate([{opacity:0},{opacity:1}],{duration:1,delay:d,fill:'forwards'})});
+ await sleep(max+60);swap();await sleep(60);
+ max=0;cells.forEach((c,i)=>{const r=Math.floor(i/cols),d=r/rows*260+Math.random()*140;max=Math.max(max,d);c.animate([{opacity:1},{opacity:0}],{duration:1,delay:d,fill:'forwards'})});
+ await sleep(max+40);busy=false}
+
+/* 스플래시 */
+{const dust=$('#dust');let h='';for(let i=0;i<70;i++){const y=Math.pow(Math.random(),1.7)*68,s=[4,6,8][Math.floor(Math.random()*3)];if(Math.random()<y/80)continue;h+=`<i style="left:${Math.floor(Math.random()*40)*2.5}%;top:${y}px;width:${s}px;height:${s}px"></i>`}dust.innerHTML=h;
+ let p=0;const lb=$('#lbar'),lp=$('#lpct'),tr=$('#truck');
+ const tick=setInterval(()=>{p=Math.min(100,p+4+Math.floor(Math.random()*6));lb.style.width=p+'%';lp.textContent='loading '+p+'%';tr.style.transform=`translateX(${p/100*(lb.parentNode.clientWidth-30)}px)`;
+  if(p>=100){clearInterval(tick);setTimeout(()=>go('s1','#0b0b0b'),400)}},90);
+ $('#s0').addEventListener('click',()=>{clearInterval(tick);go('s1','#0b0b0b')});}
+
+/* 이름 */
+const nm=$('#nm'),gn=$('#goName');
+nm.addEventListener('input',()=>{gn.disabled=!nm.value.trim()});
+const startName=e=>{e&&e.preventDefault();const v=nm.value.trim();if(!v)return;st.name=v;$$('.who').forEach(el=>el.textContent=v);nm.blur();go('s2')};
+$('#nameForm').addEventListener('submit',startName);gn.addEventListener('click',startName);
+
+/* 이미지 준비: JPEG로 줄이기 */
+async function prep(file){
+ const bmp=await createImageBitmap(file);const m=1600,sc=Math.min(1,m/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));return {blob,bmp:c}}
+
+/* 감지 모션: 픽셀로 조립 → 모서리 잠김 → 스캔 → DETECTED */
+async function detect(vf,src){
+ vf.querySelector('.guide').style.display='none';
+ vf.querySelectorAll('img,canvas').forEach(e=>e.remove());
+ const cv=document.createElement('canvas'),W=vf.clientWidth,H=vf.clientHeight;cv.width=W;cv.height=H;vf.prepend(cv);
+ const x=cv.getContext('2d'),sc=Math.max(W/src.width,H/src.height),dw=src.width*sc,dh=src.height*sc,ox=(W-dw)/2,oy=(H-dh)/2;
+ const t=document.createElement('canvas'),tx=t.getContext('2d');
+ vf.classList.add('got');
+ for(const n of RM?[0]:[6,10,16,26,44,80]){
+  if(!n)break;t.width=n;t.height=Math.max(1,Math.round(n*H/W));tx.imageSmoothingEnabled=true;
+  tx.drawImage(src,ox*t.width/W,oy*t.height/H,dw*t.width/W,dh*t.height/H);
+  x.imageSmoothingEnabled=false;x.clearRect(0,0,W,H);x.drawImage(t,0,0,W,H);await sleep(110)}
+ x.imageSmoothingEnabled=true;x.drawImage(src,ox,oy,dw,dh);
+ await sleep(120);vf.classList.add('lock');await sleep(RM?0:2300);vf.classList.add('done');await sleep(RM?300:900)}
+function resetVf(vf){vf.classList.remove('got','lock','done');vf.querySelectorAll('canvas').forEach(e=>e.remove());vf.querySelector('.guide').style.display=''}
+
+/* Claude에게 묻기 */
+const KEYS=ITEMS.map(i=>i.k).join(', ');
+const P_R=`이 사진은 한국 배달 앱의 주문 영수증이나 주문 내역 화면입니다. 주소, 전화번호, 주문자 이름 같은 개인정보는 읽지도 적지도 마세요.
+가게 이름, 메뉴와 수량, 그리고 이 주문과 함께 왔을 일회용 플라스틱 개수를 추정해 주세요.
+- 품목 키: box(밥, 반찬, 메인 음식 플라스틱 용기), soup(국물 용기), sauce(소스컵), cup(플라스틱 음료 컵, 캔과 페트병 제외), straw(빨대), bag(비닐봉투, 보통 1), spoon(일회용 숟가락), chop(일회용 젓가락)
+- "수저 포크 안 받기" 같은 요청이 보이면 spoon과 chop은 0. 수저 요청이 있거나 알 수 없으면 1인분당 숟가락 1, 젓가락 1.
+- 영수증이 아니면 ok를 false로.
+JSON 하나로만 답하세요. 예: {"ok":true,"store":"가게명","menus":[{"name":"마라탕","qty":1}],"items":{"box":1,"soup":1,"sauce":0,"cup":0,"straw":0,"bag":1,"spoon":1,"chop":1}}`;
+const P_F=`이 사진은 배달로 도착한 음식입니다. 사진에 보이는 일회용 플라스틱 개수를 세어 주세요.
+품목 키: ${KEYS}. box는 밥, 반찬, 메인 음식 용기, soup는 국물 용기, sauce는 소스컵, cup은 플라스틱 음료 컵, bag은 비닐봉투, spoon은 일회용 숟가락, chop은 일회용 젓가락입니다. 보이지 않는 품목은 0.
+음식 사진이 아니면 ok를 false로. JSON 하나로만 답하세요. 예: {"ok":true,"items":{"box":2,"soup":1,"sauce":1,"cup":0,"straw":0,"bag":0,"spoon":1,"chop":1}}`;
+function ask(prompt,blob){
+ if(!sample||!imgOK)return Promise.reject({code:'unavailable'});
+ return sample.json(prompt,{images:[blob],modelTier:'default'})}
+
+/* 파일 선택 */
+$$('input[type=file]').forEach(inp=>inp.addEventListener('change',async()=>{
+ const f=inp.files&&inp.files[0];inp.value='';if(!f||busy)return;
+ const k=inp.dataset.k,vf=$(k==='receipt'?'#vf2':'#vf3');
+ let p;try{p=await prep(f)}catch(e){vf.querySelector('.guide div').lastChild.textContent='이 사진은 열 수 없어요. 다른 사진으로 해주세요';return}
+ if(k==='receipt'){st.pR=ask(P_R,p.blob);st.pR.catch(()=>{});st.demo=false}
+ else{st.pF=ask(P_F,p.blob);st.pF.catch(()=>{})}
+ resetVf(vf);await detect(vf,p.bmp);
+ if(k==='receipt')go('s3');else analyse()}));
+
+$('#demo').addEventListener('click',()=>{st.demo=true;st.pR=null;st.pF=null;analyse()});
+$('#skipFood').addEventListener('click',()=>{st.pF=null;analyse()});
+
+/* 분석 */
+const DEMO={store:'예시 마라탕집',menus:[{name:'마라탕',qty:1},{name:'꿔바로우 소',qty:1},{name:'콜라 355ml',qty:1}],items:{box:1,soup:1,sauce:1,cup:0,straw:0,bag:1,spoon:2,chop:2}};
+const clean=o=>{const z=zero();if(o&&o.items)for(const i of ITEMS){const v=Math.round(Number(o.items[i.k]));z[i.k]=Number.isFinite(v)?Math.max(0,Math.min(v,20)):0}return z};
+async function analyse(){
+ await go('s4','#0b0b0b');
+ const lg=k=>$(`#log li[data-k="${k}"]`),mark=(k,s,t)=>{const li=lg(k);li.className=s;li.querySelector('b').textContent=t||''};
+ ['r','f','w'].forEach(k=>mark(k,''));
+ st.err='';st.menus=[];st.store='';let rc=null,fc=null;
+ mark('r','run');
+ if(st.demo){await sleep(1400);st.store=DEMO.store;st.menus=DEMO.menus;rc=clean(DEMO);mark('r','fin','예시');mark('f','fin','생략')}
+ else{
+  try{const r=await st.pR;if(r&&r.ok!==false){rc=clean(r);st.store=String(r.store||'').slice(0,30);st.menus=(Array.isArray(r.menus)?r.menus:[]).slice(0,8).map(m=>({name:String(m&&m.name||'').slice(0,30),qty:Math.max(1,Math.round(Number(m&&m.qty))||1)})).filter(m=>m.name);mark('r','fin','ok')}
+   else{st.err='영수증으로 보이지 않았어요.';mark('r','fin','?')}}
+  catch(e){st.err=msg(e);mark('r','fin','—')}
+  if(st.pF){mark('f','run');try{const r=await st.pF;if(r&&r.ok!==false){fc=clean(r);mark('f','fin','ok')}else mark('f','fin','?')}catch(e){if(!st.err)st.err=msg(e);mark('f','fin','—')}}
+  else mark('f','fin','생략')}
+ mark('w','run');await sleep(RM?0:900);
+ const z=zero();for(const i of ITEMS)z[i.k]=Math.max(rc?rc[i.k]:0,fc?fc[i.k]:0);
+ if(!rc&&!fc){z.box=1;z.bag=1;z.spoon=1;z.chop=1}
+ st.counts=z;mark('w','fin','ok');await sleep(300);
+ renderConfirm();go('s5')}
+function msg(e){const c=e&&e.code;
+ if(c==='unavailable'||c==='not_granted'||c==='sampling_disabled'||c==='images_unavailable')return '이 화면에서는 사진을 자동으로 읽을 수 없어요. 받은 물건 개수를 직접 맞춰 주세요.';
+ if(c==='rate_limited')return '요청이 많아 잠시 읽지 못했어요. 개수를 직접 맞추거나 조금 뒤에 다시 해주세요.';
+ return '사진을 읽지 못했어요. 받은 물건 개수를 직접 맞춰 주세요.'}
+
+/* 확인 화면 */
+function renderConfirm(){
+ const w=$('#warn');w.textContent=st.err;w.classList.toggle('on',!!st.err);
+ const mn=$('#menus');
+ mn.innerHTML=`<p class="lab">${esc(st.store||'주문 내역')}</p>`+(st.menus.length?st.menus.map(m=>`<div>${esc(m.name)} × ${m.qty}</div>`).join(''):'<div style="color:var(--mut)">메뉴를 찾지 못했어요</div>');
+ $('#rows').innerHTML=ITEMS.map(i=>`<div class="row${st.counts[i.k]?'':' zero'}" data-k="${i.k}">${icon(i.k,24)}<div class="nm">${i.n}<small>개당 ${i.g}g</small></div>
+  <div class="stp"><button data-d="-1" aria-label="${i.n} 빼기">−</button><output aria-live="polite">${st.counts[i.k]}</output><button data-d="1" aria-label="${i.n} 더하기">+</button></div></div>`).join('')}
+$('#rows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const row=b.closest('.row'),k=row.dataset.k;
+ st.counts[k]=Math.max(0,Math.min(20,st.counts[k]+Number(b.dataset.d)));row.querySelector('output').textContent=st.counts[k];row.classList.toggle('zero',!st.counts[k])});
+$('#goResult').addEventListener('click',()=>{renderResult();go('s6')});
+
+/* 결과 */
+const PER=[{l:'1회 주문',m:1},{l:'일주일',m:4},{l:'한 달',m:16},{l:'1년',m:192}];
+const CUTS=[{n:'수저, 젓가락 안 받기',s:'주문할 때 수저 받지 않기 체크',ks:['spoon','chop']},{n:'소스는 필요한 것만',s:'요청사항에 소스 빼달라고 적기',ks:['sauce']},
+ {n:'다회용기로 주문하기',s:'다회용기 주문이 되는 지역과 가게에서',ks:['box','soup']},{n:'음료는 집에 있는 걸로',s:'컵 음료 대신 집에 있는 음료',ks:['cup','straw']},{n:'봉투 없이 받기',s:'문 앞에 그대로 두어 달라고 요청',ks:['bag']}];
+let per=0,cutOn=new Set();
+const tot=c=>ITEMS.reduce((a,i)=>a+c[i.k]*i.g,0), cnt=c=>ITEMS.reduce((a,i)=>a+c[i.k],0);
+function edge(svg,fill){let h='';for(let x=0;x<30;x++){const n=1+Math.floor(Math.random()*3);for(let y=0;y<n;y++)if(Math.random()>.18*y)h+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}svg.innerHTML=`<g fill="${fill}">${h}</g>`}
+function renderResult(){
+ const c=st.counts,g=tot(c),n=cnt(c);
+ const d=new Date(),dd=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${['SUN','MON','TUE','WED','THU','FRI','SAT'][d.getDay()]}`;
+ $('#today').textContent=dd;
+ $('#lead').textContent=n?`음식만 주문했는데, 플라스틱 ${n}개도 같이 왔습니다`:'오늘은 플라스틱 없이 받았네요';
+ $('#rMenus').innerHTML=st.menus.length?st.menus.map(m=>`<div class="li m"><span>${esc(m.name)}</span><span>× ${m.qty}</span></div>`).join(''):'<div class="li m"><span>오늘의 배달</span><span>× 1</span></div>';
+ $('#rItems').innerHTML=ITEMS.filter(i=>c[i.k]).map(i=>`<div class="li">${icon(i.k,18)}<span>${i.n} × ${c[i.k]}</span><span class="g">${c[i.k]*i.g}g</span></div>`).join('')||'<div class="li m"><span>없음</span><span>0g</span></div>';
+ $('#rTot').textContent=`${n}개, 약 ${fmt(g)}`;
+ $('#pLead').textContent=`${fmt(g)}, 별거 아닌 것 같나요?`;
+ let h='',x=0,s=[...st.name].reduce((a,ch)=>a+ch.charCodeAt(0),7);const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+ while(x<300){const w=1+Math.floor(rnd()*3);if(rnd()>.4)h+=`<rect x="${x}" y="0" width="${w}" height="40"/>`;x+=w+1}
+ const bc=$('#bc');bc.setAttribute('viewBox','0 0 300 40');bc.innerHTML=`<g fill="#111">${h}</g>`;
+ edge($('#edge1'),'#E6F22E');edge($('#edge2'),'#E6F22E');
+ $('#seg').innerHTML=PER.map((p,i)=>`<button aria-pressed="${i===per}" data-i="${i}"><small>${p.l}</small><b>${fmt(g*p.m)}</b></button>`).join('');
+ cutOn=new Set();
+ $('#ref').innerHTML=CUTS.map((x,i)=>x.ks.some(k=>c[k])?`<button class="tg" aria-pressed="false" data-i="${i}"><span>${x.n}<small>${x.s}</small></span><i></i></button>`:'').join('')||'<p class="fn">뺄 수 있는 물건이 없어요. 이미 잘하고 있어요.</p>';
+ renderSave();setTimeout(drawPile,RM?0:500)}
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;per=+b.dataset.i;$$('#seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawPile()});
+$('#ref').addEventListener('click',e=>{const b=e.target.closest('.tg');if(!b)return;const i=+b.dataset.i;cutOn.has(i)?cutOn.delete(i):cutOn.add(i);b.setAttribute('aria-pressed',cutOn.has(i));renderSave()});
+function renderSave(){
+ const c={...st.counts};cutOn.forEach(i=>CUTS[i].ks.forEach(k=>c[k]=0));
+ const a=tot(st.counts),b=tot(c),t=$('#saveTxt');t.textContent='';
+ if(!cutOn.size){t.textContent='위에서 하나씩 골라보세요.';return}
+ t.append(`다음 주문은 ${fmt(a)} → `);const em=document.createElement('em');em.textContent=fmt(b);t.append(em,`. 1년이면 ${fmt((a-b)*192)}을 덜 받아요.`)}
+
+/* 쌓이는 픽셀 쓰레기 */
+let raf=0;const sprite={};
+function spr(k,col,s){const id=k+col+s;if(sprite[id])return sprite[id];const c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');x.fillStyle=col;const u=s/10;
+ if(s<10){x.fillRect(0,0,s,s)}else BMP[k].forEach((r,y)=>[...r].forEach((ch,xx)=>{if(ch==='#')x.fillRect(Math.floor(xx*u),Math.floor(y*u),Math.ceil(u),Math.ceil(u))}));return sprite[id]=c}
+function drawPile(){
+ cancelAnimationFrame(raf);const cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W)return;
+ cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+ const p=PER[per],g=tot(st.counts);$('#bigL').textContent=p.l;$('#bigN').textContent=fmt(g*p.m);
+ const bag=[];ITEMS.forEach(i=>{for(let j=0;j<st.counts[i.k];j++)bag.push(i.k)});if(!bag.length){x.clearRect(0,0,W,H);return}
+ const N=Math.min(bag.length*p.m,700),area=W*(H-70)*.8;let s=Math.floor(Math.sqrt(area/N));s=Math.max(4,Math.min(30,s));
+ const cols=Math.floor(W/s),hgt=new Array(cols).fill(0),COL=['#E6F22E','#E6F22E','#E6F22E','#3BDB76','#3D7BFF'],drops=[];
+ for(let i=0;i<N;i++){let c=Math.floor(Math.random()*cols);const c2=Math.floor(Math.random()*cols);if(hgt[c2]<hgt[c])c=c2;
+  const ty=H-(hgt[c]+1)*s;hgt[c]++;drops.push({x:c*s+(W-cols*s)/2,ty,k:bag[i%bag.length],col:COL[i%COL.length],t0:i*(RM?0:Math.min(18,1400/N))})}
+ const start=performance.now();
+ const frame=now=>{const t=now-start;x.clearRect(0,0,W,H);let live=false;
+  for(const d of drops){const e=Math.max(0,t-d.t0);if(e<=0){live=true;continue}const y=Math.min(d.ty,-s+e*e*.004);if(y<d.ty)live=true;x.drawImage(spr(d.k,d.col,s),d.x,Math.round(y/ (s<10?1:s/10))*(s<10?1:s/10))}
+  if(live&&!RM)raf=requestAnimationFrame(frame)};
+ RM?frame(start+1e9):raf=requestAnimationFrame(frame)}
+addEventListener('resize',()=>{if(cur==='s6')drawPile()});
+
+/* 다시 하기 */
+$('#again').addEventListener('click',()=>{resetVf($('#vf2'));resetVf($('#vf3'));st.pR=st.pF=null;st.demo=false;per=0;go('s2')});
+}
+</script>
+</body>
+</html>
