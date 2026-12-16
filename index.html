@@ -6,7 +6,7 @@
 <meta name="theme-color" id="thc" content="#E6F22E">
 <title>나의 플라스틱 청구서</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Black+Han+Sans&family=Do+Hyeon&family=Gasoek+One&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Black+Han+Sans&family=Do+Hyeon&family=Space+Mono:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 /* VOICE: 블랙 코미디 배송 조회. 짧고 건조하게.
@@ -15,7 +15,7 @@
    COLOUR and TYPE: 라임 옐로 #E6F22E, 잉크 #111, 회색 그리드 #E2E2E0, 흰 영수증. 디스플레이 SD WalkieTalkie 자리(임시 Black Han Sans), 본문 Pretendard, 라벨 Space Mono
    LAYOUT: 한 화면씩 넘어가는 모바일 단일 컬럼, 화면 전환은 픽셀 와이프 */
 :root{color-scheme:light;--y:#E6F22E;--ink:#111;--g:#E2E2E0;--gl:#d3d3d0;--w:#fff;--mut:#6b6b66;--grn:#3BDB76;--blu:#3D7BFF;
---disp:"SD WalkieTalkie","Gasoek One","Black Han Sans","Pretendard",sans-serif;--px:"Space Mono",monospace;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+--disp:"SD WalkieTalkie","Black Han Sans","Pretendard",sans-serif;--px:"Space Mono",monospace;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0;margin:0}
 html{background:#0b0b0b}
 body{font:16px/1.5 "Pretendard",system-ui,sans-serif;letter-spacing:-.03em;color:var(--ink);overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
@@ -515,7 +515,7 @@ p,li,small,label,input,textarea{letter-spacing:-.03em}
 .shopcta .btn{margin-top:16px}
 .rtray button.lock{position:relative}.rtray button.lock canvas{opacity:.25;filter:grayscale(1)}.rtray button.lock::after{content:"300P";position:absolute;inset:auto 0 4px;font:400 9px/1 var(--px);color:var(--y)}
 
-/* 글자: 워키토키, 없으면 Gasoek One */
+/* 글자: 워키토키, 없으면 Black Han Sans */
 .gnt{font-family:var(--disp)!important;font-weight:400;line-height:1;letter-spacing:-.01em;display:inline-block;white-space:nowrap}
 .gtx{white-space:pre-line;display:block;font-family:var(--disp);font-weight:400;font-size:1em;line-height:1.15;letter-spacing:-.01em;color:inherit}
 .gline .who{font-size:1em!important;line-height:1.15!important}.gline{align-items:baseline!important}
@@ -523,6 +523,20 @@ p,li,small,label,input,textarea{letter-spacing:-.03em}
 .gline .gtx{display:inline}
 .scr .h2:has(.gtx),.scr .h2:has(.gline){font-size:clamp(28px,8.2vw,34px)}
 .cmp .h2:has(.gtx){font-size:clamp(26px,7.4vw,32px)}
+
+/* 짧은 화면에서도 마지막 장이 다 보이게 */
+.cpband{flex-shrink:0}
+#ob .obtr>article:last-child{padding-bottom:calc(var(--sab) + 16px)!important}
+#ob .obtr>article:last-child .obcta{padding-bottom:0}
+@media (max-height:780px){
+ #ob .obtr>article:last-child{padding-top:calc(var(--sat) + 28px)!important}
+ #ob .obtr>article:last-child .lede{font-size:13px!important}
+ #ob .obtr>article:last-child .cpband{height:196px;margin-top:10px;margin-right:-52px}
+ #ob .obtr>article:last-child .stq .opstamps{grid-template-columns:repeat(5,36px);gap:7px}
+ #ob .obtr>article:last-child .stq .opdays{grid-template-columns:repeat(5,36px);gap:7px}
+ #ob .obtr>article:last-child .obcta{gap:8px;padding-top:14px}
+ #ob .obtr>article:last-child .obcta .btn{min-height:48px;height:48px}
+}
 </style>
 <style>
 /* 글자깸 제목: 피그마에서 깬 글자를 그대로 씌워요. 색은 글자색을 따라가요 */
@@ -1817,7 +1831,7 @@ addEventListener('resize',()=>{if(cur==='s6')drawPile()});
 /* 온보딩 */
 {
  const tr=$('#obTr'),bars=$$('.obbar i'),nx=$('#obNext'),N=5;let oi=0;
- function show(i){oi=Math.max(0,Math.min(N-1,i));dive(oi);
+ function show(i){oi=Math.max(0,Math.min(N-1,i));window.__obi=oi;dive(oi);
   bars.forEach((b,k)=>{b.classList.toggle('done',k<oi);b.classList.toggle('on',k===oi)});
   nx.textContent=oi===N-1?'시작하기':'다음';$('#obPrev').disabled=oi<=1;$('#ob').classList.toggle('last',oi===N-1);hintArm();qgRun(oi===3);opRun(oi===4);$('#ob').classList.toggle('sp',oi===0);spRun(oi===0);
   [...tr.children].forEach((x,k)=>{x.classList.toggle('ob-on',k===oi);x.setAttribute('aria-hidden',k!==oi)});
@@ -2067,7 +2081,7 @@ const G1={reset(){R.n=0;R.lives=3;R.cur=null;R.drag=0;R.fly=null;R.next()},
   const lean=R.fly?R.fly.dir:Math.max(-1,Math.min(1,R.drag/90));const zw=Math.min(84,GW*.2);
   gx.globalAlpha=.12+Math.max(0,-lean)*.5;gx.fillStyle='#fd3f34';gx.fillRect(0,40,zw,GH-150);
   gx.globalAlpha=.12+Math.max(0,lean)*.5;gx.fillStyle='#E6F22E';gx.fillRect(GW-zw,40,zw,GH-150);gx.globalAlpha=1;
-  gx.font='400 22px "SD WalkieTalkie","Gasoek One",sans-serif';gx.textAlign='center';
+  gx.font='400 22px "SD WalkieTalkie","Black Han Sans",sans-serif';gx.textAlign='center';
   gx.fillStyle=lean<-.2?'#fff':'#fd3f34';gx.fillText('거부',zw/2,GH*.36);gx.fillText('✕',zw/2,GH*.36+30);
   gx.fillStyle=lean>.2?'#111':'#E6F22E';gx.fillText('받기',GW-zw/2,GH*.36);gx.fillText('○',GW-zw/2,GH*.36+30);
   gx.font='11px "Space Mono", monospace';gx.fillStyle='#777';gx.fillText('◀ SWIPE',zw/2,GH*.36+56);gx.fillText('SWIPE ▶',GW-zw/2,GH*.36+56);
@@ -2264,7 +2278,7 @@ window.__STK={"BOX": {"s": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAA
 /* 상태바 색: 화면 맨 위 색과 이어지게 */
 (()=>{const m=document.getElementById('thc');if(!m)return;let last='';
  const pick=()=>{const tk=document.getElementById('ticker');if(tk&&getComputedStyle(tk).display!=='none')return '#E6F22E';
-  const ob=document.getElementById('ob');if(ob&&ob.classList.contains('on')&&getComputedStyle(ob).display!=='none'){return ob.classList.contains('sp')?'#E6F22E':'#5b9bd0'}
+  const ob=document.getElementById('ob');if(ob&&ob.classList.contains('on')&&getComputedStyle(ob).display!=='none'){return ['#E6F22E','#62aee6','#1e5d7e','#0c2f45','#041320'][window.__obi||0]}
   const sc=[...document.querySelectorAll('section.scr')].find(e=>getComputedStyle(e).display!=='none');let c=sc?getComputedStyle(sc).backgroundColor:'';if(!c||c==='rgba(0, 0, 0, 0)')c=getComputedStyle(document.body).backgroundColor;return c};
  const tick=()=>{const bb=document.getElementById('backBill');if(bb){const t=window.__hasBill?'← 청구서로 돌아가기':'← 내 영수증도 인증해 보기';if(bb.textContent!==t)bb.textContent=t}const c=pick();if(c&&c!==last){last=c;m.setAttribute('content',c);document.documentElement.style.backgroundColor=c}};setInterval(tick,400);tick()})();
 
@@ -2293,7 +2307,7 @@ window.__STK={"BOX": {"s": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAA
  const ic=g('shPkIc');['HAND','SCOOTER','DROP','EARTH'].forEach(k=>{const S=window.__STK&&__STK[k];if(S){const im=new Image();im.src=S.s;im.alt='';ic.appendChild(im)}});
 })();
 
-/* 깨 둔 글자 이미지를 실제 글자로: 워키토키 → Gasoek One */
+/* 깨 둔 글자 이미지를 실제 글자로: 워키토키 → Black Han Sans */
 (()=>{const conv=root=>{(root.querySelectorAll?root:document).querySelectorAll('i.gt').forEach(e=>{const t=e.getAttribute('aria-label');if(t==null)return;const sp=document.createElement('span');sp.className=e.className.replace(/\bgt\b/,'gtx');const BR={'오늘의 배달 영수증을 보여주세요':'오늘의 배달 영수증을\n보여주세요','이번엔 도착한 음식을 찍어주세요':'이번엔 도착한 음식을\n찍어주세요','함께 배송된 물건을 찾고 있어요':'함께 배송된 물건을\n찾고 있어요','시작하기 앞서 이름을 적어주세요':'시작하기 앞서\n이름을 적어주세요'};sp.textContent=BR[t.trim()]||t;e.replaceWith(sp)})};
  conv(document);new MutationObserver(ms=>{for(const m of ms)m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches&&n.matches('i.gt'))conv(n.parentNode);else if(n.querySelector&&n.querySelector('i.gt'))conv(n)}})}).observe(document.body,{childList:true,subtree:true})})();
 </script>
